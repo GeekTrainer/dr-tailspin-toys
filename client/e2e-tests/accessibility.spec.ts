@@ -39,7 +39,8 @@ test.describe('Accessibility Tests', () => {
     await page.goto('/');
     await page.waitForSelector('[data-testid="games-grid"]', { timeout: 10000 });
     
-    // Focus on the menu button using Tab
+    // First Tab should focus skip link, second Tab focuses menu button
+    await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     
     // Verify the menu button is focused
@@ -180,6 +181,10 @@ test.describe('Accessibility Tests', () => {
     // Check for main landmark
     const main = page.locator('main');
     await expect(main).toBeVisible();
+    
+    // Check for footer landmark
+    const footer = page.locator('footer');
+    await expect(footer).toBeVisible();
   });
 
   test('decorative SVGs should have aria-hidden attribute', async ({ page }) => {
@@ -200,5 +205,48 @@ test.describe('Accessibility Tests', () => {
     for (let i = 0; i < count; i++) {
       await expect(gameCardSvgs.nth(i)).toHaveAttribute('aria-hidden', 'true');
     }
+  });
+
+  test('skip link - should allow keyboard users to skip to main content', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForSelector('[data-testid="games-grid"]', { timeout: 10000 });
+    
+    // Tab to focus the skip link
+    await page.keyboard.press('Tab');
+    
+    // Verify skip link is focused and visible when focused
+    const skipLink = page.locator('a[href="#main-content"]');
+    await expect(skipLink).toBeFocused();
+    await expect(skipLink).toContainText('Skip to main content');
+    
+    // Activate the skip link
+    await page.keyboard.press('Enter');
+    
+    // Verify focus moved to main content area (URL should have #main-content)
+    await expect(page).toHaveURL(/#main-content/);
+  });
+
+  test('navigation should have aria-label for screen readers', async ({ page }) => {
+    await page.goto('/');
+    
+    // Verify navigation has aria-label
+    const nav = page.locator('nav#menu');
+    await expect(nav).toHaveAttribute('aria-label', 'Main navigation');
+  });
+
+  test('about page should have proper h1 heading', async ({ page }) => {
+    await page.goto('/about');
+    await page.waitForSelector('[data-testid="about-section"]', { timeout: 10000 });
+    
+    // Verify the about section has an h1 (using data-testid to scope to content area)
+    const aboutHeading = page.locator('[data-testid="about-heading"]');
+    await expect(aboutHeading).toBeVisible();
+    
+    // Verify it's an h1 element
+    const tagName = await aboutHeading.evaluate(el => el.tagName.toLowerCase());
+    expect(tagName).toBe('h1');
+    
+    // Verify h1 content is correct
+    await expect(aboutHeading).toContainText('About Tailspin Toys');
   });
 });
